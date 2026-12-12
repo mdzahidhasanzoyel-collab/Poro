@@ -1,0 +1,51 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReadDat</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 'Hind Siliguri',sans-serif}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}h1,h2,h3{font-family:'Tiro Bangla',serif;font-weight:400;line-height:1.35;margin:.3em 0}
+.w{max-width:1060px;margin:auto;padding:0 20px}header{border-top:6px solid var(--green);border-bottom:1px solid var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-top:14px;padding-bottom:14px}.logo{font:32px 'Tiro Bangla',serif;color:var(--green);margin-right:auto}
+.logo:after{content:'';display:inline-block;width:9px;height:9px;background:var(--accent);border-radius:50%;margin-left:3px}
+button,input{font:inherit;border:1px solid var(--green);border-radius:6px;padding:4px 12px;background:var(--paper);color:var(--ink)}button{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.chips a{background:var(--soft);padding:2px 14px;border-radius:30px}
+.hero{display:block;background:var(--soft);border-left:8px solid var(--accent);padding:36px;margin:24px 0;border-radius:0 14px 14px 0}.hero h1{font-size:clamp(30px,5vw,48px)}
+.hero img{width:100%;max-height:380px;object-fit:cover;margin-bottom:16px}
+.list a{display:flex;gap:22px;padding:22px 0;border-bottom:1px solid var(--soft)}.list img{width:200px;height:130px;object-fit:cover;border-radius:8px}.list h2{font-size:26px}a:hover h2{color:var(--green)}
+small{color:var(--green)}article{max-width:720px;margin:32px auto}article h1{font-size:clamp(30px,5vw,44px)}
+footer{background:var(--ink);color:var(--paper);margin-top:60px;padding:28px 0}footer a{margin-right:16px;text-decoration:underline}
+#prog{position:fixed;top:0;left:0;height:6px;background:var(--accent);width:0}
+@media(max-width:600px){.list a{flex-direction:column}.list img{width:100%;height:180px}.hero{padding:22px}}
+</style></head><body><div id="prog"></div><header><div class="w bar" id="top"></div></header><main class="w" id="main"></main><footer><div class="w" id="foot"></div></footer>
+<script src="content.js"></script><script>
+let D=window.SITE;
+if(location.search.includes('preview'))try{D=JSON.parse(localStorage.rd_draft)||D}catch(e){}
+let lang=D.set.lang;try{lang=localStorage.rd_lang||lang}catch(e){}
+if(!D.on.langButton)lang=D.set.lang;
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t=o=>esc(o?.[lang]||o?.bn),L=(b,e)=>lang=='bn'?b:e;
+const url=u=>/^(https?:|data:image\/)/i.test(u)?esc(u):'',img=p=>url(p.image)?`<img src="${url(p.image)}" alt="">`:'';
+const day=d=>d?new Date(d).toLocaleDateString(L('bn-BD','en-GB'),{dateStyle:'long'}):'';
+const md=s=>String(s||'').split(/\n\s*\n/).map(b=>b.startsWith('## ')?`<h2>${esc(b.slice(3))}</h2>`:b.startsWith('- ')?`<ul>${b.split('\n').map(l=>`<li>${esc(l.slice(2))}</li>`).join('')}</ul>`:`<p>${esc(b).replace(/\n/g,'<br>')}</p>`).join('');
+const posts=()=>D.posts.filter(p=>p.status=='published').sort((a,b)=>b.date.localeCompare(a.date));
+const cat=id=>t(D.cats.find(c=>c.id==id)?.name);
+const meta=p=>`<small>${cat(p.cat)} | ${day(p.date)} | ${esc(p.author)}</small>`;
+const link=p=>'#/post/'+encodeURIComponent(p.id);
+const rows=a=>`<div class="list">${a.map(p=>`<a href="${link(p)}">${img(p)}<div>${meta(p)}<h2>${t(p.title)}</h2><div>${t(p.excerpt)}</div></div></a>`).join('')||`<p>${L('কোনো লেখা পাওয়া যায়নি।','No posts found.')}</p>`}</div>`;
+function shell(){const s=D.set;document.documentElement.lang=lang;
+for(const k in D.design)document.documentElement.style.setProperty('--'+k,D.design[k]);
+$('top').innerHTML=`<a class="logo" href="#/">${esc(s.name)}</a><a href="#/">${L('হোম','Home')}</a>${D.pages.map(p=>`<a href="#/page/${encodeURIComponent(p.id)}">${t(p.title)}</a>`).join('')}${D.on.search?`<input id="q" aria-label="search" placeholder="${L('খুঁজুন','Search')}">`:''}${D.on.langButton?`<button id="lg">${L('English','বাংলা')}</button>`:''}`;
+$('foot').innerHTML=`<p>${t(s.tagline)}</p>${['facebook','youtube','x'].filter(k=>url(s[k])).map(k=>`<a href="${url(s[k])}" rel="noopener" target="_blank">${k}</a>`).join('')}${s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:''}<p>${t(s.footer)}</p>`;
+if($('lg'))$('lg').onclick=()=>{lang=L('en','bn');try{localStorage.rd_lang=lang}catch(e){}shell();route()};
+if($('q'))$('q').oninput=e=>{const q=e.target.value.toLowerCase();if(!q)return route();$('main').innerHTML=rows(posts().filter(p=>JSON.stringify([p.title,p.excerpt,p.body]).toLowerCase().includes(q)))}}
+function route(){const [,type,raw]=location.hash.split('/'),id=decodeURIComponent(raw||'');let h='',title=D.set.name;
+if(type=='post'){const p=posts().find(x=>x.id==id);if(p){title=(p.title[lang]||p.title.bn)+' | '+title;const rel=posts().filter(x=>x.cat==p.cat&&x!=p).slice(0,3);
+h=`<article>${meta(p)}<h1>${t(p.title)}</h1>${img(p)}${md(p.body[lang]||p.body.bn)}${D.on.share?`<button id="sh">${L('শেয়ার করুন','Share')}</button>`:''}${D.on.related&&rel.length?`<h2>${L('আরও পড়ুন','Read more')}</h2>${rows(rel)}`:''}</article>`}}
+else if(type=='page'){const p=D.pages.find(x=>x.id==id);if(p)h=`<article><h1>${t(p.title)}</h1>${md(p.body[lang]||p.body.bn)}</article>`}
+else{let a=posts();const f=!type&&D.on.featured&&a.find(p=>p.featured);
+if(D.on.categories)h+=`<nav class="chips"><a href="#/">${L('সব','All')}</a>${D.cats.map(c=>`<a href="#/cat/${encodeURIComponent(c.id)}">${t(c.name)}</a>`).join('')}</nav>`;
+if(f){h+=`<a class="hero" href="${link(f)}">${img(f)}${meta(f)}<h1>${t(f.title)}</h1><p>${t(f.excerpt)}</p></a>`;a=a.filter(p=>p!=f)}
+if(type=='cat')a=a.filter(p=>p.cat==id);if(!f||a.length)h+=rows(a)}
+$('main').innerHTML=h||`<article><h1>${L('পাতাটি পাওয়া যায়নি','Page not found')}</h1></article>`;document.title=title;
+if($('sh'))$('sh').onclick=()=>navigator.share?navigator.share({title,url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>$('sh').textContent=L('লিংক কপি হয়েছে','Link copied'))}
+onhashchange=()=>{route();scrollTo(0,0)};onscroll=()=>{const m=document.body.scrollHeight-innerHeight;$('prog').style.width=(m>0?scrollY/m*100:0)+'%'};
+shell();route();
+</script></body></html>
