@@ -22,7 +22,7 @@ if(location.search.includes('preview'))try{D=JSON.parse(localStorage.rd_draft)||
 let lang=D.set.lang;try{lang=localStorage.rd_lang||lang}catch(e){}
 if(!D.on.langButton)lang=D.set.lang;
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t=o=>esc(o?.[lang]||o?.bn),L=(b,e)=>lang=='bn'?b:e;
-const url=u=>/^(https?:|data:image\/)/i.test(u)?esc(u):'',img=p=>url(p.image)?`<img src="${url(p.image)}" alt="">`:'';
+const url=u=>/^(https?:|data:image\/|\/api\/img\?)/i.test(u)?esc(u):'',img=p=>url(p.image)?`<img src="${url(p.image)}" alt="">`:'';
 const day=d=>d?new Date(d).toLocaleDateString(L('bn-BD','en-GB'),{dateStyle:'long'}):'';
 const md=s=>String(s||'').split(/\n\s*\n/).map(b=>b.startsWith('## ')?`<h2>${esc(b.slice(3))}</h2>`:b.startsWith('- ')?`<ul>${b.split('\n').map(l=>`<li>${esc(l.slice(2))}</li>`).join('')}</ul>`:`<p>${esc(b).replace(/\n/g,'<br>')}</p>`).join('');
 const posts=()=>D.posts.filter(p=>p.status=='published').sort((a,b)=>b.date.localeCompare(a.date));
@@ -47,5 +47,5 @@ if(type=='cat')a=a.filter(p=>p.cat==id);if(!f||a.length)h+=rows(a)}
 $('main').innerHTML=h||`<article><h1>${L('পাতাটি পাওয়া যায়নি','Page not found')}</h1></article>`;document.title=title;
 if($('sh'))$('sh').onclick=()=>navigator.share?navigator.share({title,url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>$('sh').textContent=L('লিংক কপি হয়েছে','Link copied'))}
 onhashchange=()=>{route();scrollTo(0,0)};onscroll=()=>{const m=document.body.scrollHeight-innerHeight;$('prog').style.width=(m>0?scrollY/m*100:0)+'%'};
-shell();route();
+(async()=>{if(!location.search.includes('preview'))try{const r=await fetch('/api/content');const x=r.ok&&await r.json();if(x){D=x;try{lang=(D.on.langButton&&localStorage.rd_lang)||D.set.lang}catch(e){lang=D.set.lang}}}catch(e){}shell();route()})();
 </script></body></html>

@@ -34,21 +34,20 @@ pages:['পেজ ও মেনু',()=>list(D.pages,'পেজ',()=>({id:uid(),
 set:['সেটিংস',()=>{const s=D.set,d=D.design,o=D.on;$('m').append(el('div',{className:'box'},field(s,'name','সাইটের নাম'),...both(s,'tagline','ট্যাগলাইন'),...both(s,'footer','ফুটার'),field(s,'lang','ডিফল্ট ভাষা','select',[['bn','বাংলা'],['en','English']]),...['email','facebook','youtube','x'].map(k=>field(s,k,k))),
 el('div',{className:'box'},...[['green','প্রধান সবুজ'],['soft','হালকা সবুজ'],['ink','লেখার রং'],['accent','হাইলাইট রং'],['paper','ব্যাকগ্রাউন্ড']].map(([k,x])=>field(d,k,x,'color'))),
 el('div',{className:'box'},...[['featured','প্রধান পোস্ট'],['search','সার্চ'],['categories','ক্যাটাগরি বার'],['langButton','ভাষা বদলের বাটন'],['share','শেয়ার বাটন'],['related','সম্পর্কিত লেখা']].map(([k,x])=>field(o,k,x+' দেখান','checkbox'))))}],
-pub:['প্রকাশ ও ব্যাকআপ',()=>{let g={repo:'',branch:'main',token:''};try{g=JSON.parse(localStorage.rd_git||'null')||g;g.token=sessionStorage.rd_token||''}catch(e){}
-const file=el('input',{type:'file',accept:'.js'});file.onchange=async()=>{try{D=parse(await file.files[0].text());save();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}catch(e){alert('ফাইলটি সঠিক নয়')}};
-$('m').append(el('div',{className:'box'},field(g,'repo','GitHub রিপো (username/repository)'),field(g,'branch','ব্রাঞ্চ'),field(g,'token','GitHub টোকেন','password'),btn('লাইভ সাইটে প্রকাশ করুন',()=>publish(g))),
-el('div',{className:'box'},btn('ব্যাকআপ ডাউনলোড (content.js)',()=>el('a',{href:URL.createObjectURL(new Blob([out()])),download:'content.js'}).click()),el('label',{},'ব্যাকআপ থেকে ফিরিয়ে আনুন',file),btn('খসড়া বাদ দিয়ে লাইভ কনটেন্ট নিন',()=>{if(confirm('অপ্রকাশিত পরিবর্তন মুছে যাবে')){localStorage.removeItem('rd_dirty');location.reload()}},'del')))}]};
+pub:['প্রকাশ ও ব্যাকআপ',()=>{const file=el('input',{type:'file',accept:'.js'});file.onchange=async()=>{try{D=parse(await file.files[0].text());save();alert('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}catch(e){alert('ফাইলটি সঠিক নয়')}};
+$('m').append(el('div',{className:'box'},btn('লাইভ সাইটে প্রকাশ করুন',()=>publish())),
+el('div',{className:'box'},btn('ব্যাকআপ ডাউনলোড',()=>el('a',{href:URL.createObjectURL(new Blob([out()])),download:'content.js'}).click()),el('label',{},'ব্যাকআপ থেকে ফিরিয়ে আনুন',file),btn('খসড়া বাদ দিয়ে লাইভ কনটেন্ট নিন',()=>{if(confirm('অপ্রকাশিত পরিবর্তন মুছে যাবে')){localStorage.removeItem('rd_dirty');location.reload()}},'del'),btn('লগআউট',()=>{sessionStorage.removeItem('rd_pass');location.reload()})))}]};
 const out=()=>'window.SITE='+JSON.stringify(D)+';\n';
 const parse=s=>JSON.parse(s.trim().replace(/^window\.SITE=/,'').replace(/;$/,''));
-async function publish(g){try{localStorage.rd_git=JSON.stringify({repo:g.repo,branch:g.branch});sessionStorage.rd_token=g.token;
-const api=`https://api.github.com/repos/${g.repo.trim()}/contents/content.js`,h={Authorization:'Bearer '+g.token.trim()},q=api+'?ref='+encodeURIComponent(g.branch);
-const meta=await fetch(q,{headers:h,cache:'no-store'});if(!meta.ok)throw meta.status;const {sha}=await meta.json();
-const raw=await fetch(q,{headers:{...h,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(!raw.ok)throw raw.status;const live=parse(await raw.text());
-if(live.rev!==D.rev&&!confirm('GitHub-এ নতুন সংস্করণ আছে। তবুও ওভাররাইট করবেন?'))return;
-const old=D.rev;D.rev=live.rev+1;const bytes=new TextEncoder().encode(out());let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
-const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'ReadDat update',content:btoa(bin),sha,branch:g.branch})});
-if(!r.ok){D.rev=old;throw r.status}save();localStorage.removeItem('rd_dirty');localStorage.rd_draft=JSON.stringify(D);alert('প্রকাশ হয়েছে। এক-দুই মিনিটে লাইভ সাইটে দেখা যাবে।')}
-catch(e){alert('প্রকাশ হয়নি ('+e+')। রিপোর নাম, ব্রাঞ্চ ও টোকেন যাচাই করুন।')}}
+let pass='';
+const auth=()=>({Authorization:encodeURIComponent(pass)});
+async function publish(force){try{const r=await fetch('/api/content'+(force?'?force=1':''),{method:'PUT',headers:auth(),body:JSON.stringify(D)});
+if(r.status==409){if(confirm('সার্ভারে নতুন সংস্করণ আছে। ওভাররাইট করবেন?'))return publish(true);return}
+const x=await r.json();if(!r.ok)throw x.error;D=x;edit=null;save();localStorage.removeItem('rd_dirty');alert('প্রকাশ হয়েছে।')}catch(e){alert('প্রকাশ হয়নি: '+e)}}
+async function login(p){pass=p;try{const r=await fetch('/api/content',{headers:auth()});const x=await r.json();if(!r.ok)throw x.error;
+sessionStorage.rd_pass=p;let dirty=false;try{dirty=!!localStorage.rd_dirty}catch(e){}if(!dirty&&x)D=x;draw()}catch(e){sessionStorage.removeItem('rd_pass');gate(String(e))}}
+function gate(msg=''){const i=el('input',{type:'password',placeholder:'পাসওয়ার্ড'});i.onkeydown=e=>{if(e.key=='Enter')login(i.value)};
+$('nav').replaceChildren();$('m').replaceChildren(el('div',{className:'box'},el('h2',{textContent:'অ্যাডমিন লগইন'}),i,el('p',{textContent:msg}),btn('প্রবেশ করুন',()=>login(i.value))))}
 function draw(){$('nav').replaceChildren(...Object.entries(tabs).map(([k,[x]])=>btn(x,()=>{tab=k;edit=null;draw()},k==tab?'on':'')),el('a',{className:'b',textContent:'প্রিভিউ',href:'index.html?preview',target:'_blank'}));$('m').replaceChildren();tabs[tab][1]()}
-draw();
+sessionStorage.rd_pass?login(sessionStorage.rd_pass):gate();
 </script></body></html>
